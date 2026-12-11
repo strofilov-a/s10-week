@@ -20,7 +20,8 @@
 | `solo-plan/api.ts` | **изменился** — `getLoose()` для `/apiapp/me` (22.11.2026) |
 | `solo-plan/urlState.ts` | без изменений |
 | вся папка `kazan-start/` | **новая** — `KazanStart.tsx` (корневой компонент `/solo/kazan/start`), `markup.ts`, `start.ts`, `start.css`, `fonts.css` (Roboto) |
-| вся папка `solo-start/` | без изменений (`stage.ts` и `fonts.css` из неё нужны и `kazan-start/`) |
+| `solo-start/start.ts`, `solo-start/markup.ts`, `solo-start/start.css` | **изменились** (11.12.2026) — пример на промо-странице больше не привязан к Валенсии 6 декабря: старт — воскресенье 12-й недели от сегодняшнего дня по Москве, календарь, круг с числом, карточка «Сегодня», «Неделя» и даты в «Что умеет Solo» считаются от этой даты; заголовок календаря «12 недель до старта мечты» |
+| `solo-start/stage.ts`, `solo-start/fonts.css` | без изменений (нужны и `kazan-start/`) |
 
 Если вы правили `engine.ts` у себя (пометки `// S10-LOCAL:`), перенесите правки в новый файл.
 

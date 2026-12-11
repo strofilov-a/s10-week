@@ -125,7 +125,7 @@ h2 { font-size: var(--step-head); }
 .hero .row { display: flex; align-items: center; gap: 24px; margin-top: 40px; flex-wrap: wrap; }
 .hero .btn { min-height: 56px; padding: 0 30px; }
 .hero-note { margin-top: 28px; color: var(--muted); font-size: var(--step-small); }
-/* the orb: a circle min(120vh, 75vw) across entering from the right; with motion it flies into 6 December */
+/* the orb: a circle min(120vh, 75vw) across entering from the right; with motion it flies into the race day */
 .orb {
   --D: min(120svh, 75vw);
   position: absolute; z-index: 1; width: var(--D); height: var(--D); border-radius: 50%;
@@ -134,9 +134,13 @@ h2 { font-size: var(--step-head); }
   font: 500 calc(var(--D) * .61) / 1 var(--font); letter-spacing: -0.03em; font-variant-numeric: tabular-nums;
   pointer-events: none; transform-origin: 50% 50%; will-change: transform;
 }
-.orb span { display: block; transform: translateY(-.03em); } /* the 6's ink sits .03em under its line box's middle in Golos Text */
+.orb span { display: block; transform: translateX(calc(var(--nx, 0em) * var(--fx, 1))) translateY(-.03em) scale(calc(1 + (var(--k, 1) - 1) * (1 - var(--fx, 1)))); } /* Golos Text's figures sit .03em under the line box's middle */
+/* the race day follows today, so it may have two figures: in the hero they are set smaller (.44 of the circle; the cell's .61
+   comes back on the way in, --k) and moved left so the screen's edge does not cut them (--nx); --fx goes 1 to 0 in flight */
+.orb:not(.two) { --nx: -.1em; } /* a wide one figure (4) would touch the screen edge where the 6 just fits */
+.orb.two { font-size: calc(var(--D) * .44); --k: 1.386; --nx: -.34em; }
 .orb.flying { position: fixed; }
-/* touch: 6 December pops in on a timer as the calendar comes into view (see flight) */
+/* touch: the race day pops in on a timer as the calendar comes into view (see flight) */
 .cal-sec.pop .d.race::before { animation: race-pop .7s cubic-bezier(.2, .8, .2, 1) both; }
 .cal-sec.pop .d.race { animation: race-num .7s ease-out both; }
 @keyframes race-pop { from { transform: scale(2.6); opacity: 0; } 50% { opacity: 1; } to { transform: scale(1); opacity: 1; } }
@@ -420,6 +424,8 @@ html.js [data-rise].in { opacity: 1; transform: none; }
   .hero { align-items: start; padding-top: 10svh; }
   .hero-text { grid-column: 1 / 10; }
   .orb { --D: min(72svh, 80vw); left: calc(100vw - .62 * var(--D)); top: auto; bottom: calc(-.32 * var(--D)); }
+  .orb.two { --nx: -.5em; }
+  .orb:not(.two) { --nx: -.22em; }
 }
 
 /* ---------- phone ---------- */
@@ -433,6 +439,7 @@ html.js [data-rise].in { opacity: 1; transform: none; }
   .hero-note { margin-top: 16px; }
   /* the phone: the whole circle under the text at the right edge of the text, the 6 in its middle (owner, 09.11.2026) */
   .orb { --D: 56vw; position: relative; left: auto; top: auto; bottom: auto; margin: 12px 0 0 auto; }
+  .orb.two, .orb:not(.two) { --nx: 0em; }
 
   /* the pinned calendar fits one phone screen under the top bar (owner, 09.11.2026: its heading went under the bar and
      the legend off the bottom): heading on one line, tighter text and figures, shorter rows */
@@ -562,7 +569,7 @@ html.js [data-rise].in { opacity: 1; transform: none; }
         <a class="btn" href="https://s10.run/login?back=https%3A%2F%2Fs10.run%2Fsolo%2Fplan">Начать подготовку</a>
         <a class="link" href="#plan">Посмотреть, как выглядит</a>
       </div>
-      <p class="hero-note dot" data-rise style="--i:2">Например, марафон в Валенсии 6 декабря</p>
+      <p class="hero-note dot" data-rise style="--i:2">Например, марафон <span class="ex-race">через 12 недель</span></p>
     </div>
     <div class="orb" id="orb" aria-hidden="true"><span>6</span></div>
   </section>
@@ -570,20 +577,20 @@ html.js [data-rise].in { opacity: 1; transform: none; }
   <section class="scene cal-sec" id="plan" data-scene="calendar" data-options='{"hold": 3}' aria-labelledby="cal-h">
     <div class="scene-stage cal-stage">
       <div class="cal-text">
-        <h2 id="cal-h">До Валенсии 12&nbsp;недель</h2>
+        <h2 id="cal-h">12 недель до старта мечты</h2>
         <div class="cal-says">
-          <p>Старт отмечен: 6 декабря, марафон, цель 3:20.</p>
+          <p>Старт отмечен: <span class="ex-race">через 12 недель</span>, марафон, цель 3:20.</p>
           <p>Solo раскладывает план по датам, неделя за неделей.</p>
           <p>Каждая тренировка в ваших темпах и километрах.</p>
           <p>Календарь заполнен до самого старта.</p>
         </div>
         <div class="cal-figs">
-          <div><b class="num" id="cal-km">40 км</b><span id="cal-wk">объём недели, 30 ноя – 6 дек</span></div>
+          <div><b class="num" id="cal-km">40 км</b><span id="cal-wk">объём недели старта</span></div>
           <div><b class="num" id="cal-n">68</b>тренировки</div>
         </div>
       </div>
       <div class="cal" data-ui>
-        <div class="cal-grid" id="cal-grid" aria-label="Календарь с 14 сентября по 6 декабря"></div>
+        <div class="cal-grid" id="cal-grid" aria-label="Календарь на 12 недель до старта"></div>
         <div class="cal-key"><span class="e">лёгкая</span><span class="k">работа</span><span class="l">длительная</span><span class="r">старт</span></div>
       </div>
     </div>
@@ -593,31 +600,8 @@ html.js [data-rise].in { opacity: 1; transform: none; }
     <div class="show-stage">
       <div class="show-disc" id="show-disc"></div>
       <div class="show-frag">
-        <div class="ui" data-ui data-item="0">
-          <div class="hc-block">
-            <div class="hc-lbl">Сегодня, суббота 31 октября</div>
-            <div class="hc-big"><span>Восстановительная</span><span class="num">8 км</span></div>
-            <div class="hc-lbl">Темп 5:40–6:00 мин/км</div>
-          </div>
-          <div class="hc-block">
-            <div class="hc-lbl">Объём недели</div>
-            <div class="hc-big"><span class="num">44 из 68 км</span></div>
-            <div class="hc-scale" style="--w:65%"><i></i></div>
-            <div class="hc-week num"><span>Пн<b>—</b></span><span class="done">Вт<b>10</b></span><span class="done">Ср<b>13</b></span><span class="done">Чт<b>8</b></span><span class="done">Пт<b>11</b></span><span class="today">Сб<b>8</b></span><span>Вс<b>18</b></span></div>
-          </div>
-          <div class="hc-block">
-            <div class="hc-lbl">До старта</div>
-            <div class="hc-big"><span class="num">36 дней</span></div>
-            <div class="hc-lbl">Valencia, 6 дек, 42 км, прогноз 3:19:59</div>
-          </div>
-        </div>
-        <div class="ui" data-ui data-item="1" hidden>
-          <div class="ui-head"><b>Моя неделя</b><span class="ui-mut">26 окт – 1 ноя</span></div>
-          <div class="ui-day"><span class="dt">Вт 27</span><span class="ty">Восстановительная</span><span class="km">10 км</span><span class="fact ui-mut">Темп 5:40–6:00 · факт <b>12 км, 5:31</b>, быстрее задания</span></div>
-          <div class="ui-day"><span class="dt">Ср 28</span><span class="ty">Интервальная</span><span class="km">13 км</span><span class="fact ui-mut">Разминка 4 км · 3×2000 м по 4:00–4:05, отдых 400 м</span></div>
-          <div class="ui-day today"><span class="dt">Сб 31</span><span class="ty">Восстановительная</span><span class="km">8 км</span><span class="fact ui-mut">Сегодня · темп 5:40–6:00</span></div>
-          <div class="ui-day"><span class="dt">Вс 1</span><span class="ty">Длительная</span><span class="km">18 км</span><span class="fact ui-mut">Темп 5:40</span></div>
-        </div>
+        <div class="ui" data-ui data-item="0" id="ex-today"></div>
+        <div class="ui" data-ui data-item="1" id="ex-week" hidden></div>
         <div class="ui" data-ui data-item="2" hidden>
           <div class="ui-head"><b>Мои темпа</b><span class="ui-mut">цель 3:20:00</span></div>
           <div class="pz"><span>T5</span><b class="num">4:10</b><span class="ui-mut num">400 м за 1:40</span></div>
@@ -654,7 +638,7 @@ html.js [data-rise].in { opacity: 1; transform: none; }
         <div class="how-frag">
           <div class="ui" data-ui data-stage="0">
             <div class="ui-lbl">Расскажите о себе и цели</div>
-            <div class="ui-box">Марафон 6 дек, Valencia, цель 3:20:00. Бегаю 5 раз в неделю, 50–60 км.</div>
+            <div class="ui-box">Марафон <span class="ex-race-short">через 12 недель</span>, цель 3:20:00. Бегаю 5 раз в неделю, 50–60 км.</div>
             <div class="ui-row" style="margin-top:14px"><span class="ui-mut">Марафон · 12 недель</span><span class="ui-btn">Сгенерировать</span></div>
           </div>
           <div class="ui" data-ui data-stage="1" hidden>
@@ -673,7 +657,7 @@ html.js [data-rise].in { opacity: 1; transform: none; }
           </div>
           <div class="ui" data-ui data-stage="3" hidden>
             <div class="dc-title">Календарь заполнен</div>
-            <div class="dc-dates">14–27 сентября</div>
+            <div class="dc-dates" id="ex-two">первые две недели</div>
             <div class="dc-figs num"><div><b>12</b>тренировок</div><div><b>104</b>км</div></div>
           </div>
         </div>
@@ -700,14 +684,14 @@ html.js [data-rise].in { opacity: 1; transform: none; }
         <div class="feat-field"><div class="ui" data-ui>
           <div class="ui-lbl">План в календарь</div>
           <div class="opt"><span class="on">2 беговые недели</span><span>До старта</span></div>
-          <div class="ui-row"><span class="ui-mut">14–27 сен · 12 тренировок</span><span class="ui-btn">Заполнить календарь</span></div>
+          <div class="ui-row"><span class="ui-mut"><span id="ex-two-short">2 недели</span> · 12 тренировок</span><span class="ui-btn">Заполнить календарь</span></div>
         </div></div>
       </li>
       <li class="feat">
         <div class="feat-text"><h3 class="feat-name">Сгенерировать план</h3><p class="feat-say">Напишите, как бегаете сейчас и к чему готовитесь. Solo превратит это в план по неделям.</p></div>
         <div class="feat-field"><div class="ui" data-ui>
           <div class="ui-lbl">Расскажите о себе и цели</div>
-          <div class="ui-box">Марафон 6 дек, Valencia, цель 3:20:00. Бегаю 5 раз в неделю, 50–60 км.</div>
+          <div class="ui-box">Марафон <span class="ex-race-short">через 12 недель</span>, цель 3:20:00. Бегаю 5 раз в неделю, 50–60 км.</div>
           <div class="ui-row" style="margin-top:14px"><span class="ui-mut">Марафон · 12 недель</span><span class="ui-btn">Сгенерировать</span></div>
         </div></div>
       </li>
@@ -724,14 +708,14 @@ html.js [data-rise].in { opacity: 1; transform: none; }
       <li class="feat">
         <div class="feat-text"><h3 class="feat-name">План и факт</h3><p class="feat-say">Рядом с каждым заданием — что вы пробежали на самом деле, по трекам из дневника.</p></div>
         <div class="feat-field"><div class="ui" data-ui>
-          <div class="ui-day"><span class="dt">Вт 27</span><span class="ty">Восстановительная</span><span class="km">10 км</span><span class="fact ui-mut">Темп 5:40–6:00 · факт <b>12 км, 5:31</b>, быстрее задания</span></div>
-          <div class="ui-day"><span class="dt">Ср 28</span><span class="ty">Интервальная</span><span class="km">13 км</span><span class="fact ui-mut">3×2000 м по 4:00–4:05 · факт <b>13 км</b>, в задании</span></div>
+          <div class="ui-day"><span class="dt" id="ex-tue">Вт</span><span class="ty">Восстановительная</span><span class="km">8 км</span><span class="fact ui-mut">Темп 5:40–6:00 · факт <b>9 км, 5:31</b>, быстрее задания</span></div>
+          <div class="ui-day"><span class="dt" id="ex-wed">Ср</span><span class="ty">Интервальная</span><span class="km">10 км</span><span class="fact ui-mut">4×1000 м по 4:05–4:10 · факт <b>10 км</b>, в задании</span></div>
         </div></div>
       </li>
       <li class="feat">
         <div class="feat-text"><h3 class="feat-name">Запланировать неделю</h3><p class="feat-say">Выберите две ключевые тренировки, остальную неделю Solo рассчитает сам.</p></div>
         <div class="feat-field"><div class="ui" data-ui>
-          <div class="ui-row"><span class="ui-lbl">Неделя 2–8 ноября</span><span class="ui-mut">62 км</span></div>
+          <div class="ui-row"><span class="ui-lbl" id="ex-w8">Неделя 8</span><span class="ui-mut">62 км</span></div>
           <div class="ks num"><span>Пн<b>—</b></span><span>Вт<b>8</b></span><span class="k">Ср<b>12</b></span><span>Чт<b>8</b></span><span>Пт<b>10</b></span><span>Сб<b>6</b></span><span class="l">Вс<b>18</b></span></div>
           <p class="ui-mut" style="margin-top:12px">Интервальная в среду и длительная в воскресенье, остальное посчитано.</p>
         </div></div>
@@ -740,7 +724,7 @@ html.js [data-rise].in { opacity: 1; transform: none; }
         <div class="feat-text"><h3 class="feat-name">Сохранить старт</h3><p class="feat-say">Главный старт и цель на него: от них считается весь план и все темпа.</p></div>
         <div class="feat-field"><div class="ui" data-ui>
           <div class="ui-lbl">Главный старт</div>
-          <div class="frm"><div><span>Старт</span><b>Valencia</b></div><div><span>Дата</span><b>6 декабря</b></div><div><span>Дистанция</span><b>Марафон</b></div><div><span>Цель</span><b class="num">3:20:00</b></div></div>
+          <div class="frm"><div><span>Старт</span><b>Мой марафон</b></div><div><span>Дата</span><b class="ex-race">через 12 недель</b></div><div><span>Дистанция</span><b>42,2 км</b></div><div><span>Цель</span><b class="num">3:20:00</b></div></div>
           <span class="ui-btn">Сохранить старт</span>
         </div></div>
       </li>
@@ -1004,13 +988,71 @@ html.js [data-rise].in { opacity: 1; transform: none; }
   const hms = (s) => { const r = Math.round(s), h = Math.floor(r / 3600), m = Math.floor(r % 3600 / 60), x = r % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
 
 
-  /* the plan: 12 weeks, 14 Sep – 6 Dec 2026; a steady build, an easier week every fourth, the taper */
+  /* the example plan follows today's date, so no race on the page ever goes out of date (owner, 11.12.2026): week 1 is
+     this week, Monday to Sunday, and the race is the Sunday of week 12. 12 weeks: a steady build, an easier week every
+     fourth, the taper */
   const MONTHS = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+  const MONTHS_OF = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  const WEEKDAYS = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'], WD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
   const VOL = [50, 54, 58, 54, 60, 64, 68, 62, 70, 72, 62, 40];
-  const span = (w) => {
-    const a = new Date(2026, 8, 14 + w * 7), b = new Date(2026, 8, 20 + w * 7);
-    return a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${MONTHS[b.getMonth()]}` : `${a.getDate()} ${MONTHS[a.getMonth()]} – ${b.getDate()} ${MONTHS[b.getMonth()]}`;
-  };
+  // today is the Moscow date of the browser's clock, as the site and the Kazan page count days
+  const msk = new Date(Date.now() + 3 * 36e5), now = new Date(msk.getUTCFullYear(), msk.getUTCMonth(), msk.getUTCDate());
+  const DOW = (now.getDay() + 6) % 7; // 0 = Monday
+  const day = (n) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - DOW + n); // n days after this Monday
+  const TODAY = day(DOW), RACE = day(83);
+  const dm = (d) => `${d.getDate()} ${MONTHS_OF[d.getMonth()]}`, dmShort = (d) => `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  const range = (a, b, names) => (a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${names[b.getMonth()]}` : `${a.getDate()} ${names[a.getMonth()]} – ${b.getDate()} ${names[b.getMonth()]}`);
+  const span = (w) => range(day(w * 7), day(w * 7 + 6), MONTHS);
+  const plural = (n, f) => f[n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 1 : 2];
+  const left = Math.round((RACE - TODAY) / 864e5);
+  $$('.ex-race').forEach((e) => { e.textContent = dm(RACE); });
+  $$('.ex-race-short').forEach((e) => { e.textContent = dmShort(RACE); });
+  $('#ex-two').textContent = range(day(0), day(13), MONTHS_OF);
+  $('#ex-two-short').textContent = range(day(0), day(13), MONTHS);
+  $('#ex-w8').textContent = 'Неделя ' + range(day(49), day(55), MONTHS_OF);
+  // plan and fact: the last Tuesday and Wednesday before today
+  $('#ex-tue').textContent = 'Вт ' + day(DOW > 1 ? 1 : -6).getDate();
+  $('#ex-wed').textContent = 'Ср ' + day(DOW > 2 ? 2 : -5).getDate();
+  const orbNum = $('#orb span');
+  orbNum.textContent = RACE.getDate();
+  $('#orb').classList.toggle('two', RACE.getDate() > 9);
+
+  // week 1, day by day: [type, km, the task, the fact once the day is past]
+  const WEEK1 = [
+    null,
+    ['Восстановительная', 8, 'Темп 5:40–6:00', 'Темп 5:40–6:00 · факт <b>9 км, 5:31</b>, быстрее задания'],
+    ['Интервальная', 10, 'Разминка 2 км · 4×1000 м по 4:05–4:10, отдых 400 м', '4×1000 м по 4:05–4:10 · факт <b>10 км</b>, в задании'],
+    ['Восстановительная', 6, 'Темп 5:40–6:00', 'Темп 5:40–6:00 · факт <b>6 км, 5:52</b>, в задании'],
+    ['Развивающая', 9, 'Разминка 2 км · 2×2000 м по 4:21–4:25, отдых 400 м', '2×2000 м по 4:21–4:25 · факт <b>9 км</b>, в задании'],
+    ['Восстановительная', 6, 'Темп 5:40–6:00', 'Темп 5:40–6:00 · факт <b>7 км, 5:47</b>, в задании'],
+    ['Длительная', 11, 'Темп 5:40', 'Темп 5:40 · факт <b>12 км, 5:38</b>'],
+  ];
+  const todayW = WEEK1[DOW], next = WEEK1[(DOW + 1) % 7] || WEEK1[1];
+  const done = WEEK1.slice(0, DOW).reduce((a, x) => a + (x ? x[1] : 0), 0);
+  const todayLine = todayW ? todayW[2] + (/^Темп/.test(todayW[2]) ? ' мин/км' : '') : `Завтра ${next[0].toLowerCase()}, ${next[1]} км`;
+  $('#ex-today').innerHTML = `
+    <div class="hc-block">
+      <div class="hc-lbl">Сегодня, ${WEEKDAYS[DOW]} ${dm(TODAY)}</div>
+      <div class="hc-big"><span>${todayW ? todayW[0] : 'Отдых'}</span><span class="num">${todayW ? todayW[1] + ' км' : ''}</span></div>
+      <div class="hc-lbl">${todayLine}</div>
+    </div>
+    <div class="hc-block">
+      <div class="hc-lbl">Объём недели</div>
+      <div class="hc-big"><span class="num">${done} из ${VOL[0]} км</span></div>
+      <div class="hc-scale" style="--w:${Math.round(done / VOL[0] * 100)}%"><i></i></div>
+      <div class="hc-week num">${WEEK1.map((x, i) => `<span${i < DOW && x ? ' class="done"' : i === DOW ? ' class="today"' : ''}>${WD[i]}<b>${x ? x[1] : '—'}</b></span>`).join('')}</div>
+    </div>
+    <div class="hc-block">
+      <div class="hc-lbl">До старта</div>
+      <div class="hc-big"><span class="num">${left} ${plural(left, ['день', 'дня', 'дней'])}</span></div>
+      <div class="hc-lbl">Марафон, ${dmShort(RACE)}, 42 км, цель 3:20</div>
+    </div>`;
+  $('#ex-week').innerHTML = `<div class="ui-head"><b>Моя неделя</b><span class="ui-mut">${span(0)}</span></div>` + [1, 2, 4, 6].map((i) => {
+    const [ty, km, task, fact] = WEEK1[i];
+    const line = i < DOW ? fact : i === DOW ? 'Сегодня · ' + task : task;
+    return `<div class="ui-day${i === DOW ? ' today' : ''}"><span class="dt">${WD[i]} ${day(i).getDate()}</span><span class="ty">${ty}</span><span class="km">${km} км</span><span class="fact ui-mut">${line}</span></div>`;
+  }).join('');
+
   const weeksHtml = VOL.map((v, w) => `<div class="wk${w === 11 ? ' race' : ''}"><span>${span(w)}</span><i style="width:${Math.round(v / 80 * 100)}%"></i><span>${v} км</span></div>`).join('');
   $('#how-weeks').innerHTML = weeksHtml;
   $('#show-weeks').innerHTML = weeksHtml;
@@ -1020,19 +1062,19 @@ html.js [data-rise].in { opacity: 1; transform: none; }
   grid.insertAdjacentHTML('beforeend', '<span></span>' + ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map((d) => `<span class="wd">${d}</span>`).join('') + '<span class="wd">км</span>');
   let shownMonth = -1;
   for (let w = 0; w < 12; w++) {
-    const m = new Date(2026, 8, 14 + w * 7).getMonth(), endM = new Date(2026, 8, 20 + w * 7).getMonth();
+    const m = day(w * 7).getMonth(), endM = day(w * 7 + 6).getMonth();
     const label = m !== shownMonth ? MONTHS[m] : endM !== shownMonth && endM !== m ? MONTHS[endM] : '';
     if (label) shownMonth = label === MONTHS[m] ? m : endM;
     grid.insertAdjacentHTML('beforeend', `<span class="mo">${label}</span>`);
     for (let i = 0; i < 7; i++) {
-      const d = new Date(2026, 8, 14 + w * 7 + i), race = w === 11 && i === 6;
+      const d = day(w * 7 + i), race = w === 11 && i === 6;
       // Mon rest; Wed interval and Fri development (work), Sun long; race week: Tue easy, Wed short work, Thu–Sat rest
       const run = race || (w < 11 ? i !== 0 : i === 1 || i === 2);
       const work = run && (w < 11 ? i === 2 || i === 4 : i === 2), long = w < 11 && i === 6;
       const el = document.createElement('span');
       el.className = 'd' + (race ? ' race' : long ? ' long' : work ? ' work' : run ? ' run' : '');
       el.textContent = d.getDate();
-      if (race) el.setAttribute('aria-label', '6 декабря, старт');
+      if (race) el.setAttribute('aria-label', dm(RACE) + ', старт');
       grid.appendChild(el);
       days.push({ el, run: run && !race });
     }
@@ -1049,6 +1091,8 @@ html.js [data-rise].in { opacity: 1; transform: none; }
     nEl.textContent = runs.filter((d) => d.el.classList.contains('on')).length;
   };
   nEl.textContent = runs.length;
+  wkEl.textContent = 'объём недели, ' + span(11);
+  grid.setAttribute('aria-label', 'Календарь с ' + dm(day(0)) + ' по ' + dm(RACE));
 
   window.Scenes = window.Scenes || {};
   Scenes.calendar = (root, o) => Stage.scene(root, {
@@ -1062,13 +1106,13 @@ html.js [data-rise].in { opacity: 1; transform: none; }
     rest() { showUpTo(days.length); },
   });
 
-  /* the orb: the hero's race circle shrinks and lands on 6 December as the calendar arrives (with a mouse) */
+  /* the orb: the hero's race circle shrinks and lands on the race day as the calendar arrives (with a mouse) */
   const orb = $('#orb'), calSec = $('#plan'), raceCell = $('.d.race', grid);
   const flight = () => {
     if (reduced) return;
     // A touch screen scrolls the page on its own, ahead of any script, so whatever a script moves along with the scroll
     // shakes there however it is done (owner, 09.11.2026, twice). On touch nothing follows the scroll: the circle stays in
-    // the hero and goes up with the page, and 6 December pops in by itself, on a timer, as the calendar comes into view.
+    // the hero and goes up with the page, and the race day pops in by itself, on a timer, as the calendar comes into view.
     if (touch) {
       calSec.classList.add('waiting');
       const io = new IntersectionObserver((es) => { if (!es.some((e) => e.isIntersecting)) return; calSec.classList.remove('waiting'); calSec.classList.add('pop'); io.disconnect(); }, { threshold: 0.6 });
@@ -1091,6 +1135,7 @@ html.js [data-rise].in { opacity: 1; transform: none; }
       const p = Math.min(1, Math.max(0, scrollY / calTop)), e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
       const cx = S.x + (T.x - S.x) * e, cy = (S.y - scrollY) + (T.y - (S.y - scrollY)) * e, s = 1 - (1 - T.d / S.d) * e;
       orb.style.transform = `translate(${cx - S.x}px, ${cy - S.d / 2}px) scale(${s})`;
+      orbNum.style.setProperty('--fx', (1 - e).toFixed(4));
       const landed = p >= 1;
       orb.classList.toggle('gone', landed);
       calSec.classList.toggle('waiting', !landed);

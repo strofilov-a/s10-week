@@ -10,7 +10,7 @@ const KZ = process.argv[2] === 'kazan';
 const FILE = path.resolve(__dirname, '..', 'release', KZ ? 'kazan-start.html' : 'solo-start.html');
 const ROUTE = KZ ? '/solo/kazan/start' : '/solo/start';
 const LOGIN = 'https://s10.run/login?back=https%3A%2F%2Fs10.run%2Fsolo%2F' + (KZ ? 'kazan' : 'plan');
-const RACE = KZ ? '2 May' : '6 December';
+const RACE = KZ ? '2 May' : 'the race day'; // Solo's example race follows today (owner, 11.12.2026), Kazan's is fixed
 
 const results = []; const check = (n, ok, i = '') => { results.push(!!ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}${i ? `  (${i})` : ''}`); };
 const REACT = !!process.env.REACT; // the same checks on react-src/ as the developers' app would run it (tests/react)
@@ -105,8 +105,8 @@ const srv = http.createServer((q, r) => {
     const hrefs = await page.evaluate(() => [...document.querySelectorAll('a.btn, a.cta')].map((a) => a.href));
     check(`${name}: every action goes to the login and back to ${KZ ? '/solo/kazan' : '/solo/plan'}`, hrefs.length >= (KZ ? 4 : 5) && hrefs.every((x) => x === LOGIN), `${hrefs.length} actions`);
 
-    // with a mouse the race circle flies into 6 December as the calendar pins; on touch nothing follows the scroll: the
-    // circle stays in the hero and 6 December pops in on a timer as the calendar comes into view (owner, 09.11.2026)
+    // with a mouse the race circle flies into the race day as the calendar pins; on touch nothing follows the scroll: the
+    // circle stays in the hero and the race day pops in on a timer as the calendar comes into view (owner, 09.11.2026)
     await page.evaluate(() => scrollTo(0, document.getElementById('plan').getBoundingClientRect().top + scrollY));
     await page.waitForTimeout(1200);
     const landed = await page.evaluate(() => {
@@ -114,7 +114,7 @@ const srv = http.createServer((q, r) => {
       return { flying: orb.classList.contains('flying'), orbGone: orb.classList.contains('gone'), pop: cal.classList.contains('pop'), cellShown: getComputedStyle(cell).visibility === 'visible' };
     });
     check(`${name}: ${RACE} ${touch ? 'pops in, the circle stays in the hero' : 'gets the flying circle'}`, landed.cellShown && (touch ? !landed.flying && landed.pop : landed.orbGone), JSON.stringify(landed));
-    if (!touch) { // the flight closes in on 6 December steadily
+    if (!touch) { // the flight closes in on the race day steadily
       const path = [];
       for (let i = 0; i <= 10; i++) {
         await page.evaluate((f) => scrollTo(0, document.getElementById('plan').offsetTop * f), i / 10);
@@ -122,10 +122,10 @@ const srv = http.createServer((q, r) => {
         path.push(await page.evaluate(() => { const o = document.getElementById('orb').getBoundingClientRect(), c = document.querySelector('.d.race').getBoundingClientRect(); return Math.hypot(o.left + o.width / 2 - (c.left + c.width / 2), o.top + o.height / 2 - (c.top + c.height / 2)); }));
       }
       check(`${name}: the circle closes in on ${RACE} steadily`, path.slice(0, -1).every((d, i) => path[i + 1] <= d + 2), path.map((d) => Math.round(d)).join(' '));
-    } else if (w < 768) { // a phone: the whole circle on the first screen, the 6 in its middle
+    } else if (w < 768) { // a phone: the whole circle on the first screen, the day in its middle
       await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(200);
       const o = await page.evaluate(() => { const c = document.getElementById('orb').getBoundingClientRect(), d = document.querySelector('#orb span').getBoundingClientRect(); return { inside: c.left >= 0 && c.right <= innerWidth, dx: Math.round(Math.abs(c.left + c.width / 2 - (d.left + d.width / 2))) }; });
-      check(`${name}: the whole circle on screen, the ${KZ ? 2 : 6} in its middle`, o.inside && o.dx <= 2, JSON.stringify(o));
+      check(`${name}: the whole circle on screen, ${KZ ? "the 2" : "the day"} in its middle`, o.inside && o.dx <= 2, JSON.stringify(o));
     }
     // the pinned calendar fits under the top bar and above the screen's bottom
     await page.evaluate(() => scrollTo(0, document.getElementById('plan').offsetTop + innerHeight)); await page.waitForTimeout(400);
@@ -198,6 +198,29 @@ const srv = http.createServer((q, r) => {
     const rm = await page.evaluate(() => { const sec = document.getElementById('kml').shadowRoot.getElementById('cases'); return { anim: sec.classList.contains('is-animated'), nums: [...sec.querySelectorAll('.case__num')].map((n) => n.textContent).join(' '), seen: [...sec.querySelectorAll('.case, .case__delta, .case__foot')].every((e) => +getComputedStyle(e).opacity > 0.99) }; });
     check('reduced motion: the students\' block is whole at once (2:59, 2:57, 2:54, gains and video links shown)', !rm.anim && rm.nums === '2:59 2:57 2:54' && rm.seen, JSON.stringify(rm));
     await page.close();
+  }
+  if (!KZ) { // the example race follows today (owner, 11.12.2026): week 1 is this week, the race the Sunday of week 12
+    for (const [today, race, dayNum, left] of [['2026-12-11T12:00:00', '28 февраля', '28', '79 дней'], ['2027-03-01T09:00:00', '23 мая', '23', '83 дня'], ['2027-04-15T20:00:00', '4 июля', '4', '80 дней']]) {
+      for (const [w, h, name] of [[1440, 900, 'desktop'], [768, 1024, 'tablet'], [390, 844, 'phone']]) {
+        const page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: w < 1024, isMobile: w < 1024 });
+        await page.clock.setFixedTime(new Date(today));
+        await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+        await page.goto(url, { waitUntil: 'load' });
+        await page.waitForSelector('#ex-today .hc-block');
+        const got = await page.evaluate(() => {
+          const r = document.createRange(); r.selectNodeContents(document.querySelector('#orb span')); const span = r.getBoundingClientRect(); // the figures themselves, not their block
+          return {
+            head: document.getElementById('cal-h').textContent.trim(), note: document.querySelector('.hero-note').textContent.trim(),
+            orb: document.querySelector('#orb span').textContent, cell: document.querySelector('.d.race').getAttribute('aria-label'),
+            cellDay: document.querySelector('.d.race').textContent, left: document.querySelector('#ex-today .hc-block:last-child .hc-big').textContent.trim(),
+            figsInside: span.left >= 0 && span.right <= innerWidth,
+          };
+        });
+        const ok = got.head === '12 недель до старта мечты' && got.note === `Например, марафон ${race}` && got.orb === dayNum && got.cellDay === dayNum && got.cell === `${race}, старт` && got.left === left && got.figsInside;
+        check(`${name} on ${today.slice(0, 10)}: the race is ${race}, ${left} away, its day whole in the circle`, ok, ok ? '' : JSON.stringify(got));
+        await page.close();
+      }
+    }
   }
   await browser.close(); srv.close();
   const failed = results.filter((x) => !x).length;

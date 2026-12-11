@@ -30,13 +30,72 @@ export function mountSoloStart(page: El): () => void {
   const stage = createStage(page);
   const gctx = gsap.context(() => undefined, page);
 
-  /* the plan: 12 weeks, 14 Sep – 6 Dec 2026; a steady build, an easier week every fourth, the taper */
+  /* the example plan follows today's date, so no race on the page ever goes out of date (owner, 11.12.2026): week 1 is
+     this week, Monday to Sunday, and the race is the Sunday of week 12. 12 weeks: a steady build, an easier week every
+     fourth, the taper */
   const MONTHS = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+  const MONTHS_OF = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  const WEEKDAYS = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'], WD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
   const VOL = [50, 54, 58, 54, 60, 64, 68, 62, 70, 72, 62, 40];
-  const span = (w: number) => {
-    const a = new Date(2026, 8, 14 + w * 7), b = new Date(2026, 8, 20 + w * 7);
-    return a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${MONTHS[b.getMonth()]}` : `${a.getDate()} ${MONTHS[a.getMonth()]} – ${b.getDate()} ${MONTHS[b.getMonth()]}`;
-  };
+  // today is the Moscow date of the browser's clock, as the site and the Kazan page count days
+  const msk = new Date(Date.now() + 3 * 36e5), now = new Date(msk.getUTCFullYear(), msk.getUTCMonth(), msk.getUTCDate());
+  const DOW = (now.getDay() + 6) % 7; // 0 = Monday
+  const day = (n: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - DOW + n); // n days after this Monday
+  const TODAY = day(DOW), RACE = day(83);
+  const dm = (d: Date) => `${d.getDate()} ${MONTHS_OF[d.getMonth()]}`, dmShort = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  const range = (a: Date, b: Date, names: string[]) => (a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${names[b.getMonth()]}` : `${a.getDate()} ${names[a.getMonth()]} – ${b.getDate()} ${names[b.getMonth()]}`);
+  const span = (w: number) => range(day(w * 7), day(w * 7 + 6), MONTHS);
+  const plural = (n: number, f: string[]) => f[n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 1 : 2];
+  const left = Math.round((RACE.getTime() - TODAY.getTime()) / 864e5);
+  $$('.ex-race').forEach((e) => { e.textContent = dm(RACE); });
+  $$('.ex-race-short').forEach((e) => { e.textContent = dmShort(RACE); });
+  $('#ex-two').textContent = range(day(0), day(13), MONTHS_OF);
+  $('#ex-two-short').textContent = range(day(0), day(13), MONTHS);
+  $('#ex-w8').textContent = 'Неделя ' + range(day(49), day(55), MONTHS_OF);
+  // plan and fact: the last Tuesday and Wednesday before today
+  $('#ex-tue').textContent = 'Вт ' + day(DOW > 1 ? 1 : -6).getDate();
+  $('#ex-wed').textContent = 'Ср ' + day(DOW > 2 ? 2 : -5).getDate();
+  const orbNum = $('#orb span');
+  orbNum.textContent = String(RACE.getDate());
+  $('#orb').classList.toggle('two', RACE.getDate() > 9);
+
+  // week 1, day by day: [type, km, the task, the fact once the day is past]
+  type Day = [string, number, string, string];
+  const WEEK1: Array<Day | null> = [
+    null,
+    ['Восстановительная', 8, 'Темп 5:40–6:00', 'Темп 5:40–6:00 · факт <b>9 км, 5:31</b>, быстрее задания'],
+    ['Интервальная', 10, 'Разминка 2 км · 4×1000 м по 4:05–4:10, отдых 400 м', '4×1000 м по 4:05–4:10 · факт <b>10 км</b>, в задании'],
+    ['Восстановительная', 6, 'Темп 5:40–6:00', 'Темп 5:40–6:00 · факт <b>6 км, 5:52</b>, в задании'],
+    ['Развивающая', 9, 'Разминка 2 км · 2×2000 м по 4:21–4:25, отдых 400 м', '2×2000 м по 4:21–4:25 · факт <b>9 км</b>, в задании'],
+    ['Восстановительная', 6, 'Темп 5:40–6:00', 'Темп 5:40–6:00 · факт <b>7 км, 5:47</b>, в задании'],
+    ['Длительная', 11, 'Темп 5:40', 'Темп 5:40 · факт <b>12 км, 5:38</b>'],
+  ];
+  const todayW = WEEK1[DOW], next = (WEEK1[(DOW + 1) % 7] || WEEK1[1]) as Day;
+  const done = WEEK1.slice(0, DOW).reduce((a, x) => a + (x ? x[1] : 0), 0);
+  const todayLine = todayW ? todayW[2] + (/^Темп/.test(todayW[2]) ? ' мин/км' : '') : `Завтра ${next[0].toLowerCase()}, ${next[1]} км`;
+  $('#ex-today').innerHTML = `
+    <div class="hc-block">
+      <div class="hc-lbl">Сегодня, ${WEEKDAYS[DOW]} ${dm(TODAY)}</div>
+      <div class="hc-big"><span>${todayW ? todayW[0] : 'Отдых'}</span><span class="num">${todayW ? todayW[1] + ' км' : ''}</span></div>
+      <div class="hc-lbl">${todayLine}</div>
+    </div>
+    <div class="hc-block">
+      <div class="hc-lbl">Объём недели</div>
+      <div class="hc-big"><span class="num">${done} из ${VOL[0]} км</span></div>
+      <div class="hc-scale" style="--w:${Math.round(done / VOL[0] * 100)}%"><i></i></div>
+      <div class="hc-week num">${WEEK1.map((x, i) => `<span${i < DOW && x ? ' class="done"' : i === DOW ? ' class="today"' : ''}>${WD[i]}<b>${x ? x[1] : '—'}</b></span>`).join('')}</div>
+    </div>
+    <div class="hc-block">
+      <div class="hc-lbl">До старта</div>
+      <div class="hc-big"><span class="num">${left} ${plural(left, ['день', 'дня', 'дней'])}</span></div>
+      <div class="hc-lbl">Марафон, ${dmShort(RACE)}, 42 км, цель 3:20</div>
+    </div>`;
+  $('#ex-week').innerHTML = `<div class="ui-head"><b>Моя неделя</b><span class="ui-mut">${span(0)}</span></div>` + [1, 2, 4, 6].map((i) => {
+    const [ty, km, task, fact] = WEEK1[i] as Day;
+    const line = i < DOW ? fact : i === DOW ? 'Сегодня · ' + task : task;
+    return `<div class="ui-day${i === DOW ? ' today' : ''}"><span class="dt">${WD[i]} ${day(i).getDate()}</span><span class="ty">${ty}</span><span class="km">${km} км</span><span class="fact ui-mut">${line}</span></div>`;
+  }).join('');
+
   const weeksHtml = VOL.map((v, w) => `<div class="wk${w === 11 ? ' race' : ''}"><span>${span(w)}</span><i style="width:${Math.round(v / 80 * 100)}%"></i><span>${v} км</span></div>`).join('');
   $('#how-weeks').innerHTML = weeksHtml;
   $('#show-weeks').innerHTML = weeksHtml;
@@ -46,19 +105,19 @@ export function mountSoloStart(page: El): () => void {
   grid.insertAdjacentHTML('beforeend', '<span></span>' + ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map((d) => `<span class="wd">${d}</span>`).join('') + '<span class="wd">км</span>');
   let shownMonth = -1;
   for (let w = 0; w < 12; w++) {
-    const m = new Date(2026, 8, 14 + w * 7).getMonth(), endM = new Date(2026, 8, 20 + w * 7).getMonth();
+    const m = day(w * 7).getMonth(), endM = day(w * 7 + 6).getMonth();
     const label = m !== shownMonth ? MONTHS[m] : endM !== shownMonth && endM !== m ? MONTHS[endM] : '';
     if (label) shownMonth = label === MONTHS[m] ? m : endM;
     grid.insertAdjacentHTML('beforeend', `<span class="mo">${label}</span>`);
     for (let i = 0; i < 7; i++) {
-      const d = new Date(2026, 8, 14 + w * 7 + i), race = w === 11 && i === 6;
+      const d = day(w * 7 + i), race = w === 11 && i === 6;
       // Mon rest; Wed interval and Fri development (work), Sun long; race week: Tue easy, Wed short work, Thu–Sat rest
       const run = race || (w < 11 ? i !== 0 : i === 1 || i === 2);
       const work = run && (w < 11 ? i === 2 || i === 4 : i === 2), long = w < 11 && i === 6;
       const el = document.createElement('span');
       el.className = 'd' + (race ? ' race' : long ? ' long' : work ? ' work' : run ? ' run' : '');
       el.textContent = String(d.getDate());
-      if (race) el.setAttribute('aria-label', '6 декабря, старт');
+      if (race) el.setAttribute('aria-label', dm(RACE) + ', старт');
       grid.appendChild(el);
       days.push({ el, run: run && !race });
     }
@@ -75,6 +134,8 @@ export function mountSoloStart(page: El): () => void {
     nEl.textContent = String(runs.filter((d) => d.el.classList.contains('on')).length);
   };
   nEl.textContent = String(runs.length);
+  wkEl.textContent = 'объём недели, ' + span(11);
+  grid.setAttribute('aria-label', 'Календарь с ' + dm(day(0)) + ' по ' + dm(RACE));
 
   const scenes: { [id: string]: SceneMaker } = {};
   scenes.calendar = (root, o) => stage.scene(root, {
@@ -88,13 +149,13 @@ export function mountSoloStart(page: El): () => void {
     rest() { showUpTo(days.length); },
   });
 
-  /* the orb: the hero's race circle shrinks and lands on 6 December as the calendar arrives (with a mouse) */
+  /* the orb: the hero's race circle shrinks and lands on the race day as the calendar arrives (with a mouse) */
   const orb = $('#orb'), calSec = $('#plan'), raceCell = $('.d.race', grid);
   const flight = () => {
     if (reduced || !alive) return;
     // A touch screen scrolls the page on its own, ahead of any script, so whatever a script moves along with the scroll
     // shakes there however it is done (owner, 09.11.2026, twice). On touch nothing follows the scroll: the circle stays in
-    // the hero and goes up with the page, and 6 December pops in by itself, on a timer, as the calendar comes into view.
+    // the hero and goes up with the page, and the race day pops in by itself, on a timer, as the calendar comes into view.
     if (touch) {
       calSec.classList.add('waiting');
       const io = new IntersectionObserver((es) => { if (!es.some((e) => e.isIntersecting)) return; calSec.classList.remove('waiting'); calSec.classList.add('pop'); io.disconnect(); }, { threshold: 0.6 });
@@ -118,6 +179,7 @@ export function mountSoloStart(page: El): () => void {
       const p = Math.min(1, Math.max(0, scrollY / calTop)), e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
       const cx = S.x + (T.x - S.x) * e, cy = (S.y - scrollY) + (T.y - (S.y - scrollY)) * e, s = 1 - (1 - T.d / S.d) * e;
       orb.style.transform = `translate(${cx - S.x}px, ${cy - S.d / 2}px) scale(${s})`;
+      orbNum.style.setProperty('--fx', (1 - e).toFixed(4));
       const landed = p >= 1;
       orb.classList.toggle('gone', landed);
       calSec.classList.toggle('waiting', !landed);

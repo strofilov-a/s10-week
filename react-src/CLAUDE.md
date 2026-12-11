@@ -141,7 +141,7 @@ This is a wrapper, not a React rewrite (the owner's choice «вариант Б»
      the goal field (3:40 → «план на 3:30», T42 5:13) changes paces and volume, no plan choice or generator; «Заполнить календарь» asks about the main race first (answer «Отмена» on a real
      account); logged out → the Kazan block with «Войти и начать» and a full `back`; opening `/solo/kazan` leaves the
      `s10week.…` keys of `/solo/plan` as they were.
-   - `/solo/start` on desktop and a phone: three scroll scenes run, the big red circle lands on 6 December (with a
+   - `/solo/start` on desktop and a phone: three scroll scenes run, the big red circle lands on the race day (with a
      mouse) or pops in (touch), every button goes to `/login?back=https%3A%2F%2Fs10.run%2Fsolo%2Fplan`, no
      horizontal scroll.
    - `/solo/kazan/start` the same way: the red circle with 2 lands on 2 May, the S10 Kazan logo in the top bar, no price cards, the goal picker 3:00 / 3:30 / 4:00
