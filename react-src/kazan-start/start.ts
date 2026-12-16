@@ -133,7 +133,7 @@ export function mountKazanStart(page: El): () => void {
 
   const scenes: { [id: string]: SceneMaker } = {};
   scenes.calendar = (root, o) => stage.scene(root, {
-    hold: o.hold != null ? o.hold : 3, beats: 4, scrub: stage.lenis ? true : 0.5,
+    hold: o.hold != null ? o.hold : 1, beats: 4, scrub: stage.lenis ? true : 0.5,
     build(tl) {
       const st = { n: 0 };
       root.dataset.beat = '0';
@@ -161,12 +161,16 @@ export function mountKazanStart(page: El): () => void {
     // S: the orb's centre and size in the hero (page coordinates); T: the race circle's centre and size when the calendar is pinned (viewport)
     const measure = () => {
       orb.classList.remove('flying', 'gone'); orb.style.cssText = '';
+      (orb.parentElement as El).style.minHeight = ''; // measured with the circle in its place
       const r = orb.getBoundingClientRect();
       S = { x: r.left + r.width / 2, y: r.top + scrollY + r.height / 2, d: r.width };
       const sr = $('.cal-stage').getBoundingClientRect(), cr = raceCell.getBoundingClientRect(), cs = getComputedStyle(raceCell, '::before');
       T = { x: cr.left + cr.width / 2, y: cr.top - sr.top + parseFloat(cs.top), d: parseFloat(cs.width) };
       calTop = calSec.getBoundingClientRect().top + scrollY;
       heroTop = (orb.parentElement as El).getBoundingClientRect().top + scrollY - 64; // our hero under the top bar: the flight starts there
+      // the hero keeps its height while the circle flies (fixed, out of the flow): a phone-width hero is only as tall as
+      // its content, and the text under it slid up under the circle and every mark of the flight with it (owner, 16.12.2026)
+      (orb.parentElement as El).style.minHeight = (orb.parentElement as El).offsetHeight + 'px';
       orb.classList.add('flying');
       orb.style.left = (S.x - S.d / 2) + 'px'; orb.style.top = '0px';
     };
@@ -298,8 +302,8 @@ export function mountKazanStart(page: El): () => void {
   /* the disc and its fragment settle as the section arrives */
   if (!reduced && !touch) { // the showcase and footer drift: not under a finger
     gctx.add(() => {
-      gsap.fromTo('#show-disc', { scale: 0.6 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: page.querySelector('.show'), start: 'top bottom', end: 'top 20%', scrub: 0.4 } });
-      gsap.fromTo('.show-frag', { yPercent: 18 }, { yPercent: 0, ease: 'none', scrollTrigger: { trigger: page.querySelector('.show'), start: 'top bottom', end: 'top 20%', scrub: 0.4 } });
+      gsap.fromTo('#show-disc', { '--ds': 0.6 }, { '--ds': 1, ease: 'none', scrollTrigger: { trigger: page.querySelector('.show'), start: 'top bottom', end: 'top 20%', scrub: 0.4 } });
+      gsap.fromTo('.show-frag', { '--dy': '18%' }, { '--dy': '0%', ease: 'none', scrollTrigger: { trigger: page.querySelector('.show'), start: 'top bottom', end: 'top 20%', scrub: 0.4 } });
       gsap.fromTo('.foot-mark span', { yPercent: 40 }, { yPercent: 0, stagger: 0.08, ease: 'none', scrollTrigger: { trigger: page.querySelector('.foot-mark'), start: 'top bottom', end: 'bottom bottom', scrub: 0.4 } });
     });
   }

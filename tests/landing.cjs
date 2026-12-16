@@ -132,6 +132,21 @@ const srv = http.createServer((q, r) => {
     const fit = await page.evaluate(() => { const R = (s) => document.querySelector(s).getBoundingClientRect(); return { bar: Math.round(R('.rail').bottom), head: Math.round(R('.cal-text h2').top), key: Math.round(R('.cal-key').bottom), h: innerHeight }; });
     check(`${name}: the pinned calendar fits between the top bar and the bottom`, fit.head >= fit.bar && fit.key <= fit.h, JSON.stringify(fit));
 
+    if (KZ && w < 768) { // the held scenes fill a phone screen: nowhere down the page a white band over a third of the screen (owner, 16.12.2026)
+      const gap = await page.evaluate(async () => {
+        const band = () => {
+          const r = [];
+          const walk = (root) => { for (const el of root.querySelectorAll('*')) { if (el.shadowRoot) walk(el.shadowRoot); if (el.closest('.rail')) continue; const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') continue; const ink = (!el.children.length && el.textContent.trim()) || /^(IMG|svg)$/.test(el.tagName) || (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'rgb(255, 255, 255)') || parseFloat(cs.borderTopWidth) > 0; const b = el.getBoundingClientRect(); if (ink && b.height > 0 && b.bottom > 64 && b.top < innerHeight && b.height < innerHeight * 1.5) r.push([b.top, b.bottom]); } };
+          walk(document); r.sort((a, b) => a[0] - b[0]); let end = 64, max = 0;
+          for (const [t, b] of r) { if (t - end > max) max = t - end; if (b > end) end = b; }
+          return Math.max(max, innerHeight - end);
+        };
+        let worst = [0, 0];
+        for (let y = 0; y < document.documentElement.scrollHeight - innerHeight; y += 250) { scrollTo({ top: y, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 120)); const g = band(); if (g > worst[0]) worst = [Math.round(g), y]; }
+        return worst;
+      });
+      check(`${name}: no white band over a third of the screen anywhere (largest ${gap[0]}px at ${gap[1]})`, gap[0] < h / 3, `${gap}`);
+    }
     if (KZ && w < 768) { // «Как это работает» on a phone: each stage's heading stays clear of the stage bar (its buttons a finger tall)
       const gaps = [];
       for (const f of [0.1, 0.4, 0.6, 0.9]) {
@@ -190,6 +205,31 @@ const srv = http.createServer((q, r) => {
       check(`${name}: react: mounted again: the same triggers, scenes live, the calendar once`, again.t === n1 && again.live && again.weeks === (KZ ? 4 : 12) && again.days === 84 && !errors.length, JSON.stringify(again) + ` first ${n1}`);
     }
     await page.close();
+  }
+  if (KZ) { // a phone-width window with a mouse (the owner's narrow desktop pane, 16.12.2026): the circle flies, the hero
+    // keeps its height so nothing slides under the circle, and it lands on 2 May of the finished calendar
+    const page = await browser.newPage({ viewport: { width: 454, height: 1000 } });
+    await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+    await page.goto(url, { waitUntil: 'load' }); await page.waitForTimeout(1500);
+    const go = (f) => page.evaluate(async (f) => {
+      const orb = document.getElementById('orb'), hero = orb.parentElement, cal = document.querySelector('section.cal-sec'), cell = document.querySelector('.d.race');
+      const h0 = hero.getBoundingClientRect().top + scrollY - 64, c0 = cal.getBoundingClientRect().top + scrollY;
+      scrollTo(0, Math.round(h0 + (c0 - h0) * f)); await new Promise((r) => setTimeout(r, 1500)); // Lenis settles
+      const o = orb.getBoundingClientRect(), c = cell.getBoundingClientRect(), next = hero.nextElementSibling.getBoundingClientRect();
+      return { flying: orb.classList.contains('flying'), under: Math.round(o.bottom - next.top), dist: Math.round(Math.hypot(o.left + o.width / 2 - (c.left + c.width / 2), o.top + o.height / 2 - (c.top + c.height / 2))), gone: orb.classList.contains('gone'), cell: getComputedStyle(cell).visibility };
+    }, f);
+    const start = await go(0), near = await go(0.97), end = await go(1);
+    check('narrow window with a mouse: the circle flies from the hero without covering the text under it', start.flying && start.under <= 0, JSON.stringify(start));
+    check('narrow window with a mouse: the circle lands on 2 May in the calendar', near.dist < 60 && end.gone && end.cell === 'visible', JSON.stringify({ near, end }));
+    await page.close();
+    // opened wide, then narrowed (the owner's pane, 16.12.2026): the showcase card stays on the screen, not half off it
+    const wide = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await wide.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+    await wide.goto(url, { waitUntil: 'load' }); await wide.waitForTimeout(1200);
+    await wide.setViewportSize({ width: 454, height: 1000 }); await wide.waitForTimeout(800);
+    const card = await wide.evaluate(async () => { const s = document.querySelector('.show'); scrollTo(0, s.getBoundingClientRect().top + scrollY - 100); await new Promise((r) => setTimeout(r, 1500)); const f = document.querySelector('.show-frag').getBoundingClientRect(), d = document.querySelector('.show-disc').getBoundingClientRect(); return { f: [Math.round(f.left), Math.round(f.right)], d: [Math.round(d.left), Math.round(d.right)], w: innerWidth }; });
+    check('opened wide, then narrowed: the showcase card and its circle stay on the screen', card.f[0] >= 0 && card.f[1] <= card.w && card.d[0] >= 0 && card.d[1] <= card.w, JSON.stringify(card));
+    await wide.close();
   }
   if (KZ) { // reduced motion: the students' block stands as written at once, no count-down
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });

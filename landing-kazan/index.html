@@ -76,7 +76,7 @@
   --step-display: clamp(3rem, 6vw, 6.5rem);
   --step-giant: clamp(6rem, 21vw, 21rem);
   --ease: cubic-bezier(.22,.61,.36,1);
-  --section: clamp(120px, 14vw, 200px);
+  --section: clamp(56px, 7vw, 104px); /* owner, 16.12.2026: the gaps between scenes were too big (were 120–200 px) */
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -152,7 +152,7 @@ h2 { font-size: var(--step-head); }
   pointer-events: none; transform-origin: 50% 50%; will-change: transform;
 }
 .orb span { display: block; transform: translateY(-.03em); } /* the 6's ink sits .03em under its line box's middle in Golos Text */
-.orb.flying { position: fixed; }
+.orb.flying { position: fixed; margin: 0; } /* a phone-width window with a mouse: the resting circle's margin must not move the flying one */
 /* touch: 6 December pops in on a timer as the calendar comes into view (see flight) */
 .cal-sec.pop .d.race::before { animation: race-pop .7s cubic-bezier(.2, .8, .2, 1) both; }
 .cal-sec.pop .d.race { animation: race-num .7s ease-out both; }
@@ -242,9 +242,11 @@ h2 { font-size: var(--step-head); }
 .hc-week .today { outline: 2px solid var(--ink); outline-offset: -2px; }
 
 /* ---------- showcase: one fragment in front of a disc, chosen from a list ---------- */
-.show { margin-top: var(--section); position: relative; min-height: 100svh; }
+.show { margin-top: var(--section); position: relative; min-height: 76svh; }
 .show-disc { position: absolute; left: 58%; top: 50%; width: min(64svh, 46vw); aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; background: var(--accent); transition: background-color .3s var(--ease); }
 .show-frag { position: absolute; left: 58%; top: 50%; width: min(440px, 34vw); translate: -50% -50%; }
+.show-disc { transform: scale(var(--ds, 1)); } /* the drift's variables (see the script) */
+.show-frag { transform: translateY(var(--dy, 0%)); }
 .show-frag .ui { transition: opacity .24s var(--ease); }
 .show-frag .ui[hidden] { display: block; position: absolute; inset: 0 0 auto 0; opacity: 0; visibility: hidden; }
 .show-list { position: absolute; left: var(--m); bottom: clamp(32px, 8svh, 80px); }
@@ -440,7 +442,7 @@ html.js [data-rise].in { opacity: 1; transform: none; }
 /* ---------- phone ---------- */
 @media (max-width: 767px) {
   .rail { padding: 0 20px; }
-  .hero { display: block; padding: 28px 20px 0; min-height: calc(100svh - 64px); }
+  .hero { display: block; padding: 28px 20px 0; min-height: 0; } /* not a full screen: a tall phone left a gap under the circle (owner, 16.12.2026) */
   .hero .h1 { font-size: 2.75rem; }
   .hero-sent { margin-top: 18px; font-size: 1.125rem; }
   .hero .row { margin-top: 24px; }
@@ -508,6 +510,21 @@ html.js [data-rise].in { opacity: 1; transform: none; }
   .feats.is-live .feat .feat-field { height: auto; }
   .feats.is-live .feat-dots { left: 20px; bottom: 28px; }
   .feats.is-live .feat-count { right: 20px; bottom: 24px; }
+
+  /* held scenes fill the phone screen instead of leaving white under or around them (owner, 16.12.2026: «слишком
+     большие пробелы», and the scenes stay animated on a phone): the calendar's rows share the height left under its
+     text; «Как это работает» puts the card under the top bar, all four stacked in one cell so the panel never jumps,
+     and its coloured panel takes the rest; in «Что умеет Solo» each feature's coloured field grows down to its text */
+  .cal-sec.is-live .cal-stage { display: flex; flex-direction: column; }
+  .cal-sec.is-live .cal { flex: 1 1 auto; display: flex; flex-direction: column; }
+  .cal-sec.is-live .cal-grid { flex: 1 1 auto; grid-auto-rows: 1fr; grid-template-rows: auto; align-content: stretch; }
+  .cal-sec.is-live .cal-grid > * { align-self: center; }
+  .how.is-live .how-right { flex: 0 0 auto; place-items: start center; padding-bottom: 20px; }
+  .how.is-live .how-left { flex: 1 1 auto; }
+  .how-frag { display: grid; }
+  .how-frag .ui, .how-frag .ui[hidden] { grid-area: 1 / 1; position: relative; inset: auto; align-self: center; } /* a short card in the middle of the tallest one's room */
+  .feats.is-live .feat { justify-content: flex-start; }
+  .feats.is-live .feat .feat-field { flex: 1 1 auto; height: auto; }
 
   .paces { border-radius: 28px 28px 0 0; min-height: 84svh; padding: 40px 20px 28px; }
   .paces h2 { font-size: 2rem; }
@@ -704,7 +721,7 @@ html.js [data-rise].in { opacity: 1; transform: none; }
     <p class="about-p" data-rise>План рассчитан на 24 недели, с 16 ноября 2026 по 2 мая 2027. Каждую неделю в нём две работы и длительная, остальные пробежки лёгкие. Самая длинная длительная в плане на 3:00 — 32 км, на 3:30 — 27 км, на 4:00 — 22 км. Последний раз она стоит 11 апреля, за три недели до старта. Темпа всех тренировок считаются от вашей цели на марафон.</p>
   </section>
 
-  <section class="scene cal-sec" id="plan" data-scene="calendar" data-options='{"hold": 3}' aria-labelledby="cal-h">
+  <section class="scene cal-sec" id="plan" data-scene="calendar" data-options='{"hold": 1}' aria-labelledby="cal-h">
     <div class="scene-stage cal-stage">
       <div class="cal-text">
         <h2 id="cal-h">Последние 12&nbsp;недель</h2>
@@ -1054,7 +1071,7 @@ html.js [data-rise].in { opacity: 1; transform: none; }
 
   window.Scenes = window.Scenes || {};
   Scenes.calendar = (root, o) => Stage.scene(root, {
-    hold: o.hold ?? 3, beats: 4, scrub: Stage.lenis ? true : 0.5,
+    hold: o.hold ?? 1, beats: 4, scrub: Stage.lenis ? true : 0.5,
     build(tl) {
       const st = { n: 0 };
       root.dataset.beat = '0';
@@ -1081,12 +1098,16 @@ html.js [data-rise].in { opacity: 1; transform: none; }
     // S: the orb's centre and size in the hero (page coordinates); T: the race circle's centre and size when the calendar is pinned (viewport)
     const measure = () => {
       orb.classList.remove('flying', 'gone'); orb.style.cssText = '';
+      (orb.parentElement).style.minHeight = ''; // measured with the circle in its place
       const r = orb.getBoundingClientRect();
       S = { x: r.left + r.width / 2, y: r.top + scrollY + r.height / 2, d: r.width };
       const sr = $('.cal-stage').getBoundingClientRect(), cr = raceCell.getBoundingClientRect(), cs = getComputedStyle(raceCell, '::before');
       T = { x: cr.left + cr.width / 2, y: cr.top - sr.top + parseFloat(cs.top), d: parseFloat(cs.width) };
       calTop = calSec.getBoundingClientRect().top + scrollY;
       heroTop = orb.parentElement.getBoundingClientRect().top + scrollY - 64; // our hero under the top bar: the flight starts there
+      // the hero keeps its height while the circle flies (fixed, out of the flow): a phone-width hero is only as tall as
+      // its content, and the text under it slid up under the circle and every mark of the flight with it (owner, 16.12.2026)
+      (orb.parentElement).style.minHeight = (orb.parentElement).offsetHeight + 'px';
       orb.classList.add('flying');
       orb.style.left = (S.x - S.d / 2) + 'px'; orb.style.top = '0px';
     };
@@ -1214,8 +1235,10 @@ html.js [data-rise].in { opacity: 1; transform: none; }
   /* the disc and its fragment settle as the section arrives */
   if (window.gsap && window.ScrollTrigger) gsap.registerPlugin(ScrollTrigger); // the scenes need it on every screen
   if (window.gsap && window.ScrollTrigger && !reduced && !touch) { // the showcase and footer drift: not under a finger
-    gsap.fromTo('#show-disc', { scale: 0.6 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: '.show', start: 'top bottom', end: 'top 20%', scrub: 0.4 } });
-    gsap.fromTo('.show-frag', { yPercent: 18 }, { yPercent: 0, ease: 'none', scrollTrigger: { trigger: '.show', start: 'top bottom', end: 'top 20%', scrub: 0.4 } });
+    // through CSS variables, never GSAP's own scale/y: GSAP would fold the CSS `translate` that centres them into an inline
+    // transform at start, and a window narrowed later to the phone layout kept the desktop shift (owner, 16.12.2026)
+    gsap.fromTo('#show-disc', { '--ds': 0.6 }, { '--ds': 1, ease: 'none', scrollTrigger: { trigger: '.show', start: 'top bottom', end: 'top 20%', scrub: 0.4 } });
+    gsap.fromTo('.show-frag', { '--dy': '18%' }, { '--dy': '0%', ease: 'none', scrollTrigger: { trigger: '.show', start: 'top bottom', end: 'top 20%', scrub: 0.4 } });
     gsap.fromTo('.foot-mark span', { yPercent: 40 }, { yPercent: 0, stagger: 0.08, ease: 'none', scrollTrigger: { trigger: '.foot-mark', start: 'top bottom', end: 'bottom bottom', scrub: 0.4 } });
   }
 
