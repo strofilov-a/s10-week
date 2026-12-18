@@ -1,13 +1,13 @@
-# S10 Solo V4 — context for Claude Code
+# S10 Solo V5 — context for Claude Code
 
 You are working in the S10 developers' React app, integrating the pages that a separate team (the S10 Solo owner and
 his Claude) wrote and maintains: `/solo/plan` («S10 Solo / Моя неделя», an athlete's training cabinet), `/solo/kazan`
 (the same cabinet in its Kazan marathon mode, new in V4), `/solo/start` (the public S10 Solo promo page) and
 `/solo/kazan/start` (the public Kazan marathon promo page, new in V4). This folder
-is their hand-over, Solo V4 of 17.11.2026. Answer the developer in Russian unless he writes otherwise. The UI is
+is their hand-over, Solo V5 of 18.12.2026 (V4 of 17.11.2026 plus a date-following example on `/solo/start` and tighter spacing and phone scenes on `/solo/kazan/start`). Answer the developer in Russian unless he writes otherwise. The UI is
 Russian; keep every text as it is.
 
-Read `README.md` (Russian, the full brief) and `CHANGES.md` (what changed since Solo V3) before changing anything.
+Read `README.md` (Russian, the full brief) and `CHANGES.md` (what changed since Solo V4, then V4 against V3) before changing anything.
 
 ## The target stack (the developers' spec — do not leave it)
 
