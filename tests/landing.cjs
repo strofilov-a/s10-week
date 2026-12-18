@@ -132,7 +132,7 @@ const srv = http.createServer((q, r) => {
     const fit = await page.evaluate(() => { const R = (s) => document.querySelector(s).getBoundingClientRect(); return { bar: Math.round(R('.rail').bottom), head: Math.round(R('.cal-text h2').top), key: Math.round(R('.cal-key').bottom), h: innerHeight }; });
     check(`${name}: the pinned calendar fits between the top bar and the bottom`, fit.head >= fit.bar && fit.key <= fit.h, JSON.stringify(fit));
 
-    if (KZ && w < 768) { // the held scenes fill a phone screen: nowhere down the page a white band over a third of the screen (owner, 16.12.2026)
+    if (w < 768) { // the held scenes fill a phone screen: nowhere down the page a white band over a third of the screen (owner, 16.12.2026; Solo 18.12.2026)
       const gap = await page.evaluate(async () => {
         const band = () => {
           const r = [];
@@ -143,6 +143,7 @@ const srv = http.createServer((q, r) => {
         };
         let worst = [0, 0];
         for (let y = 0; y < document.documentElement.scrollHeight - innerHeight; y += 250) { scrollTo({ top: y, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 120)); const g = band(); if (g > worst[0]) worst = [Math.round(g), y]; }
+        scrollTo({ top: 0, behavior: 'instant' }); // back to the top: a smooth scroll from the bottom outlasts the next check's wait
         return worst;
       });
       check(`${name}: no white band over a third of the screen anywhere (largest ${gap[0]}px at ${gap[1]})`, gap[0] < h / 3, `${gap}`);
@@ -206,8 +207,8 @@ const srv = http.createServer((q, r) => {
     }
     await page.close();
   }
-  if (KZ) { // a phone-width window with a mouse (the owner's narrow desktop pane, 16.12.2026): the circle flies, the hero
-    // keeps its height so nothing slides under the circle, and it lands on 2 May of the finished calendar
+  { // a phone-width window with a mouse (the owner's narrow desktop pane, 16.12.2026; Solo 18.12.2026): the circle flies, the
+    // hero keeps its height so nothing slides under the circle, and it lands on the race day of the finished calendar
     const page = await browser.newPage({ viewport: { width: 454, height: 1000 } });
     await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
     await page.goto(url, { waitUntil: 'load' }); await page.waitForTimeout(1500);
@@ -220,7 +221,7 @@ const srv = http.createServer((q, r) => {
     }, f);
     const start = await go(0), near = await go(0.97), end = await go(1);
     check('narrow window with a mouse: the circle flies from the hero without covering the text under it', start.flying && start.under <= 0, JSON.stringify(start));
-    check('narrow window with a mouse: the circle lands on 2 May in the calendar', near.dist < 60 && end.gone && end.cell === 'visible', JSON.stringify({ near, end }));
+    check(`narrow window with a mouse: the circle lands on ${RACE} in the calendar`, near.dist < 60 && end.gone && end.cell === 'visible', JSON.stringify({ near, end }));
     await page.close();
     // opened wide, then narrowed (the owner's pane, 16.12.2026): the showcase card stays on the screen, not half off it
     const wide = await browser.newPage({ viewport: { width: 1280, height: 900 } });

@@ -55,7 +55,7 @@
   --step-display: clamp(3rem, 6vw, 6.5rem);
   --step-giant: clamp(6rem, 21vw, 21rem);
   --ease: cubic-bezier(.22,.61,.36,1);
-  --section: clamp(120px, 14vw, 200px);
+  --section: clamp(56px, 7vw, 104px); /* owner, 16.12.2026 (Kazan) and 18.12.2026 (here): the gaps between scenes were too big (were 120–200 px) */
 }
 
 .s10-solo-start *, .s10-solo-start *::before, .s10-solo-start *::after { box-sizing: border-box; }
@@ -121,7 +121,7 @@
    comes back on the way in, --k) and moved left so the screen's edge does not cut them (--nx); --fx goes 1 to 0 in flight */
 .s10-solo-start .orb:not(.two) { --nx: -.1em; } /* a wide one figure (4) would touch the screen edge where the 6 just fits */
 .s10-solo-start .orb.two { font-size: calc(var(--D) * .44); --k: 1.386; --nx: -.34em; }
-.s10-solo-start .orb.flying { position: fixed; }
+.s10-solo-start .orb.flying { position: fixed; margin: 0; } /* a phone-width window with a mouse: the resting circle's margin must not move the flying one */
 /* touch: the race day pops in on a timer as the calendar comes into view (see flight) */
 .s10-solo-start .cal-sec.pop .d.race::before { animation: s10ss-race-pop .7s cubic-bezier(.2, .8, .2, 1) both; }
 .s10-solo-start .cal-sec.pop .d.race { animation: s10ss-race-num .7s ease-out both; }
@@ -208,9 +208,11 @@
 .s10-solo-start .hc-week .today { outline: 2px solid var(--ink); outline-offset: -2px; }
 
 /* ---------- showcase: one fragment in front of a disc, chosen from a list ---------- */
-.s10-solo-start .show { margin-top: var(--section); position: relative; min-height: 100svh; }
+.s10-solo-start .show { margin-top: var(--section); position: relative; min-height: 76svh; }
 .s10-solo-start .show-disc { position: absolute; left: 58%; top: 50%; width: min(64svh, 46vw); aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; background: var(--accent); transition: background-color .3s var(--ease); }
 .s10-solo-start .show-frag { position: absolute; left: 58%; top: 50%; width: min(440px, 34vw); translate: -50% -50%; }
+.s10-solo-start .show-disc { transform: scale(var(--ds, 1)); } /* the drift's variables (see the script) */
+.s10-solo-start .show-frag { transform: translateY(var(--dy, 0%)); }
 .s10-solo-start .show-frag .ui { transition: opacity .24s var(--ease); }
 .s10-solo-start .show-frag .ui[hidden] { display: block; position: absolute; inset: 0 0 auto 0; opacity: 0; visibility: hidden; }
 .s10-solo-start .show-list { position: absolute; left: var(--m); bottom: clamp(32px, 8svh, 80px); }
@@ -412,7 +414,7 @@
 /* ---------- phone ---------- */
 @media (max-width: 767px) {
   .s10-solo-start .rail { padding: 0 20px; }
-  .s10-solo-start .hero { display: block; padding: 28px 20px 0; min-height: calc(100svh - 64px); }
+  .s10-solo-start .hero { display: block; padding: 28px 20px 0; min-height: 0; } /* only as tall as its content, as on the Kazan promo (owner, 18.12.2026) */
   .s10-solo-start .hero h1 { font-size: 2.75rem; }
   .s10-solo-start .hero-sent { margin-top: 18px; font-size: 1.125rem; }
   .s10-solo-start .hero .row { margin-top: 24px; }
@@ -480,6 +482,21 @@
   .s10-solo-start .feats.is-live .feat .feat-field { height: auto; }
   .s10-solo-start .feats.is-live .feat-dots { left: 20px; bottom: 28px; }
   .s10-solo-start .feats.is-live .feat-count { right: 20px; bottom: 24px; }
+
+  /* held scenes fill the phone screen instead of leaving white under or around them (owner, 16.12.2026: «слишком
+     большие пробелы», and the scenes stay animated on a phone): the calendar's rows share the height left under its
+     text; «Как это работает» puts the card under the top bar, all four stacked in one cell so the panel never jumps,
+     and its coloured panel takes the rest; in «Что умеет Solo» each feature's coloured field grows down to its text */
+  .s10-solo-start .cal-sec.is-live .cal-stage { display: flex; flex-direction: column; }
+  .s10-solo-start .cal-sec.is-live .cal { flex: 1 1 auto; display: flex; flex-direction: column; }
+  .s10-solo-start .cal-sec.is-live .cal-grid { flex: 1 1 auto; grid-auto-rows: 1fr; grid-template-rows: auto; align-content: stretch; }
+  .s10-solo-start .cal-sec.is-live .cal-grid > * { align-self: center; }
+  .s10-solo-start .how.is-live .how-right { flex: 0 0 auto; place-items: start center; padding-bottom: 20px; }
+  .s10-solo-start .how.is-live .how-left { flex: 1 1 auto; }
+  .s10-solo-start .how-frag { display: grid; }
+  .s10-solo-start .how-frag .ui, .s10-solo-start .how-frag .ui[hidden] { grid-area: 1 / 1; position: relative; inset: auto; align-self: center; } /* a short card in the middle of the tallest one's room */
+  .s10-solo-start .feats.is-live .feat { justify-content: flex-start; }
+  .s10-solo-start .feats.is-live .feat .feat-field { flex: 1 1 auto; height: auto; }
 
   .s10-solo-start .paces { border-radius: 28px 28px 0 0; min-height: 84svh; padding: 40px 20px 28px; }
   .s10-solo-start .paces h2 { font-size: 2rem; }
