@@ -3,7 +3,7 @@
 // календарь». Twice: S10 Solo (/solo/start → /solo/plan) and the Kazan marathon (/solo/kazan/start → /solo/kazan), on a
 // computer and on a phone. Every request to s10.run (http or https) is answered here from the demo snapshot; the login
 // and the bank are stand-ins (the site's own, not ours); /money goes to /pay/ as the package brief plans it. Nothing
-// leaves the machine. Run after `npm run build` and `node deploy/pay.cjs`.
+// leaves the machine. Run after `npm run build`.
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..'), REL = path.join(ROOT, 'release');
@@ -16,10 +16,13 @@ const formField = (body, name) => { const m = String(body).match(new RegExp(`nam
 const decodeTasks = (body) => { const v = formField(body, 'tasks'); return v ? JSON.parse(v) : []; };
 const TODAY = '2026-11-22';
 
-// the payment page /pay/ as the developers' app mounts it (react-src/pay, built by deploy/pay.cjs) and the status its
-// server script gives (server/apiweb/pay.php; a Russian athlete, no subscription, 750 ₽ / 9 €, see tests/pay.cjs)
-const PAYJS = path.join(ROOT, 'tests', 'react', 'dist', 'pay-live.js');
-const PAYHTML = '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0"><div id="app"></div><script src="/test/pay-live.js"></script></body></html>';
+// the site's /money2 and /money_stripe as pay/ reads them (a Russian athlete, no autopay, 750 ₽ / 9 €, see tests/pay.cjs)
+const money2 = () => `<html><body><div class="row"><div class="col-xs-4"><h1>Платформа</h1><p><b>Стоимость сервисов 750 рублей в месяц</b><br>Сейчас оплачено до <span class="label label-success">19 ноября 2026 г.</span><br><b>Сейчас автоматический платеж не подключен</b><br></p>
+  <form>Введите ваш емейл <input type="text" name="email" value="athlete@example.com" class="form-control"><h2>Сделать платеж</h2>
+  <h3>Оплатить 12 месяцев -&nbsp;9000 рублей</h3><button type="submit" name="paymonth12" value="1">Оплатить 12 месяцев</button>
+  <h3>Оплатить 1 месяц -&nbsp;750 рублей</h3><input type="hidden" name="paysite" value="1"><input type="checkbox" name="recur" value="1"><button type="submit">Оплатить</button></form></div></div></body></html>`;
+const stripe = () => `<html><body><div class="col-md-4"><h1>Платформа</h1><p>Сейчас оплачено до <b>19 ноября 2026 г.</b><br><b>Стоимость сервисов 9.00 EUR в месяц</b><br></p><h2>Сделать платеж</h2><b>Сейчас автоматический платеж не подключен</b><br>
+  <form><input type="hidden" name="paysite" value="1"><button type="submit">Оплатить 9.00 EUR</button><input type="checkbox" name="siterecur" value="1" checked></form></div></body></html>`;
 
 // one person: logged in or not, Premium or not, and what the site keeps (diary, main race, plan versions)
 function stand(kind) {
@@ -40,10 +43,7 @@ function stand(kind) {
     if (p === '/solo/plan' || p === '/solo/kazan' || p === '/solo/kazan/') return file(path.join(REL, 'solo.html'));
     if (p === '/t5/solo/solo.js') return file(path.join(REL, 't5', 'solo', 'solo.js'));
     if (p.startsWith('/t5/')) return send(404, 'text/plain', ''); // the site's own shell files (Roboto, cookie banner): not ours
-    if (p === '/pay/') return send(200, TYPES['.html'], PAYHTML);
-    if (p === '/test/pay-live.js') return file(PAYJS);
-    if (p.startsWith('/pay/img/')) return file(path.join(ROOT, 'react-src', 'pay', 'img', path.basename(p)));
-    if (p === '/apiweb/pay.php') return S.in ? json({ ok: true, coach: false, club: false, email: 'athlete@example.com', today: TODAY, paidUntil: FX.me.isPremium ? '2026-12-22' : '2026-11-19', prices: { rub: { month: 750, year: 8000 }, eur: { month: 9, year: 90 } }, sub: null, history: [] }) : send(401, 'application/json', '{"ok":false,"login":true}');
+    if (p.startsWith('/pay/')) return file(path.join(REL, 'pay', p.slice(5) || 'index.html'));
     // the site's login: it returns only to a full https://s10.run/… address
     if (p === '/login') { const back = u.searchParams.get('back') || '';
       return send(200, TYPES['.html'], `<!doctype html><meta charset="utf-8"><h1>Вход в S10</h1><p id="back">${back}</p>${/^https:\/\/s10\.run\//.test(back) ? `<a id="enter" href="/login-ok?back=${encodeURIComponent(back)}">Войти</a>` : '<p id="bad">Неверный адрес возврата</p>'}`); }
@@ -52,6 +52,8 @@ function stand(kind) {
     if (/^\/(money2|money_stripe)$/.test(p) && u.searchParams.get('paysite') === '1') { // the bank: the payment goes through
       S.paid = p + u.search; FX.me.isPremium = true; if (u.searchParams.get('kazan') === '1') S.kazanPaid = true; // Kazan: 2 000 ₽ = Premium to 3 May 2027
       return send(200, TYPES['.html'], '<!doctype html><meta charset="utf-8"><h1>Оплата прошла</h1>'); }
+    if (p === '/money2') return send(200, TYPES['.html'], money2());
+    if (p === '/money_stripe') return send(200, TYPES['.html'], stripe());
     if (p === '/apiapp/me') return S.in ? json({ id: FX.me.id, subscriptionExpiredAt: Date.parse(`${S.kazanPaid ? '2027-05-03' : FX.me.isPremium ? '2026-12-22' : '2026-11-19'}T00:00:00+03:00`) / 1000, email: 'athlete@example.com', role: 'STUDENT' }) : send(401, 'application/json', 'null');
     if (/^\/(apiweb|student$|t7\/plan-templates)/.test(p) || p === '/student') {
       const s = u.href;
@@ -125,14 +127,14 @@ async function journey(browser, kind, device) {
   } else {
   if (buy) { await buy.scrollIntoViewIfNeeded(); await buy.click(); }
   await p.waitForURL(/\/pay\/$/, { timeout: 8000 }).catch(() => {});
-  await p.waitForSelector('.s10pay-form', { timeout: 10000 }).catch(() => {}); await wait(200);
-  const pay = await p.evaluate(() => ({ head: document.querySelector('#s10pay-h')?.textContent, state: document.querySelector('.s10pay-paid')?.textContent, form: !!document.querySelector('.s10pay-form'), sum: document.querySelector('.s10pay-sum b')?.textContent.replace(/\s+/g, ' ') }));
-  check(`${tag}: «Оформить Premium» opens the payment page: the form first, 750 ₽ a month`, /\/pay\/$/.test(p.url()) && pay.head === 'S10 Premium' && pay.form && pay.sum === '750 ₽' && !errs.length, `${p.url()}; ${JSON.stringify(pay)}; ${errs.join('; ')}`);
-  await p.click('.s10pay-seg__o:has(input[value=rub])').catch(() => {});
-  const sub = p.locator('.s10pay-form button[type=submit]'); await sub.scrollIntoViewIfNeeded().catch(() => {}); await sub.click().catch(() => {});
+  await p.waitForFunction(() => document.documentElement.dataset.loaded, null, { timeout: 10000 }).catch(() => {}); await wait(200);
+  const pay = await p.evaluate(() => ({ head: document.querySelector('#pay-h')?.textContent, state: document.querySelector('#paystate')?.textContent, form: !document.querySelector('#payform')?.hidden, sum: document.querySelector('#sum')?.textContent }));
+  check(`${tag}: «Оформить Premium» opens the payment page: 750 ₽ or 9 €, the form`, /\/pay\/$/.test(p.url()) && pay.head === 'Месяц Premium за 750 ₽ или 9 €' && pay.form && !errs.length, `${p.url()}; ${JSON.stringify(pay)}; ${errs.join('; ')}`);
+  await p.click('.pay__cur label:has(input[value=rub])').catch(() => {});
+  const sub = p.locator('#payform button[type=submit]'); await sub.scrollIntoViewIfNeeded().catch(() => {}); await sub.click().catch(() => {});
   await p.waitForURL(/\/money2\?/, { timeout: 8000 }).catch(() => {});
   const paid = S.paid ? new URL(S.paid, 'https://s10.run') : null;
-  check(`${tag}: «Оформить подписку» goes to the bank: /money2?paysite=1&recur=1 with the email`, paid && paid.pathname === '/money2' && paid.searchParams.get('recur') === '1' && paid.searchParams.get('email') === 'athlete@example.com' && /Оплата прошла/.test(await body()), S.paid);
+  check(`${tag}: «Оплатить Premium» goes to the bank: /money2?paysite=1 with the email`, paid && paid.pathname === '/money2' && paid.searchParams.get('email') === 'athlete@example.com' && /Оплата прошла/.test(await body()), S.paid);
   }
 
   // 4. back on the plan, now with Premium: «Заполнить календарь» writes the diary

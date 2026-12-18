@@ -1,9 +1,8 @@
 // Builds the release for the S10 developer: one folder, no demo.
 //   npm run build                    → release/  (t5/solo/solo.js for /t5/solo/, solo.html for /solo/plan,
 //                                                 solo-start.html = the promo page for /solo/start,
-//                                                 kazan-start.html = the Kazan promo page for /solo/kazan/start,
-//                                                 README.md = the brief)
-// The Premium payment page is React since 18.12.2026: react-src/pay/, built and checked by deploy/pay.cjs.
+//                                                 kazan-start.html = the Kazan promo page for /solo/kazan/start, pay/ = the Premium
+//                                                 payment page for /pay/, README.md = the brief)
 // Cuts every /*<demo>*/ … /*</demo>*/ out of solo.js (the demo mode, its fixtures and texts), then checks that nothing
 // of the demo is left and that the result still parses. Exit code 1 if a check fails.
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
@@ -65,6 +64,18 @@ promo('landing-v2', 'solo-start.html');
 // the Kazan marathon promo page for /solo/kazan/start (owner, 20.11.2026)
 promo('landing-kazan', 'kazan-start.html', FONTS + '\n' + ROBOTO);
 
+// the Premium payment page for /pay/: the folder as it is (taste kit assets, fonts, icon, share picture), its script
+// with the demo cut out, as solo.js
+const PAY = path.join(ROOT, 'pay'), POUT = path.join(OUT, 'pay');
+fs.cpSync(PAY, POUT, { recursive: true, filter: (f) => !/(^|\/)(\.DS_Store|\.taste-skill)(\/|$)/.test(f) });
+const paySrc = fs.readFileSync(path.join(PAY, 'index.html'), 'utf8');
+const po = (paySrc.match(/\/\*<demo>\*\//g) || []).length, pc = (paySrc.match(/\/\*<\/demo>\*\//g) || []).length;
+if (!po || po !== pc) fail(`pay: demo markers do not pair: ${po} open, ${pc} close`);
+const pay = paySrc.replace(/\/\*<demo>\*\/[\s\S]*?\/\*<\/demo>\*\//g, '').replace(/^[ \t]+\n/gm, '');
+if (/loadDemo|[Дд]емо:/.test(pay)) fail('pay: demo left in the release');
+if (/fonts\.(googleapis|gstatic)\.com/.test(pay)) fail('pay: Google Fonts in the release');
+fs.writeFileSync(path.join(POUT, 'index.html'), pay);
+
 // the brief opens with what to replace this time: each file against what s10.run serves (deploy/live.json, recorded
 // by `npm run live` after the developer has put a release up)
 const { FILES, hash, releaseId } = require('./files.cjs');
@@ -81,4 +92,4 @@ fs.writeFileSync(path.join(OUT, 'README.md'), brief.replace('{{release}}', rel).
 
 const kb = (f) => (fs.statSync(path.join(OUT, f)).size / 1024).toFixed(0) + ' KB';
 const mark = (f) => (changed.some((c) => c.file === f) ? 'changed' : 'as on s10.run');
-console.log(`release ${rel} (solo.js ${stamp}; live on s10.run: ${live.release})\n  release/t5/solo/solo.js  ${kb('t5/solo/solo.js')} (source ${(Buffer.byteLength(src) / 1024).toFixed(0)} KB, ${opens} demo blocks cut), ${mark('t5/solo/solo.js')}\n  release/solo.html  ${mark('solo.html')}\n  release/solo-start.html  ${kb('solo-start.html')} (the promo page, scripts inlined), ${mark('solo-start.html')}\n  release/kazan-start.html  ${kb('kazan-start.html')} (the Kazan promo page), ${mark('kazan-start.html')}\n  release/README.md`);
+console.log(`release ${rel} (solo.js ${stamp}; live on s10.run: ${live.release})\n  release/t5/solo/solo.js  ${kb('t5/solo/solo.js')} (source ${(Buffer.byteLength(src) / 1024).toFixed(0)} KB, ${opens} demo blocks cut), ${mark('t5/solo/solo.js')}\n  release/solo.html  ${mark('solo.html')}\n  release/solo-start.html  ${kb('solo-start.html')} (the promo page, scripts inlined), ${mark('solo-start.html')}\n  release/kazan-start.html  ${kb('kazan-start.html')} (the Kazan promo page), ${mark('kazan-start.html')}\n  release/pay/  the Premium payment page for /pay/ (${(fs.readdirSync(POUT, { recursive: true }).length)} files, demo cut)\n  release/README.md`);
