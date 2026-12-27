@@ -54,6 +54,8 @@ function stand(kind) {
       return send(200, TYPES['.html'], '<!doctype html><meta charset="utf-8"><h1>Оплата прошла</h1>'); }
     if (p === '/money2') return send(200, TYPES['.html'], money2());
     if (p === '/money_stripe') return send(200, TYPES['.html'], stripe());
+    // our own status script for the payment log (server/apiweb/pay.php, in the package)
+    if (p === '/apiweb/pay.php') return S.in ? json({ ok: true, history: [] }) : send(401, 'application/json', JSON.stringify({ ok: false, login: true }));
     if (p === '/apiapp/me') return S.in ? json({ id: FX.me.id, subscriptionExpiredAt: Date.parse(`${S.kazanPaid ? '2027-05-03' : FX.me.isPremium ? '2026-12-22' : '2026-11-19'}T00:00:00+03:00`) / 1000, email: 'athlete@example.com', role: 'STUDENT' }) : send(401, 'application/json', 'null');
     if (/^\/(apiweb|student$|t7\/plan-templates)/.test(p) || p === '/student') {
       const s = u.href;
